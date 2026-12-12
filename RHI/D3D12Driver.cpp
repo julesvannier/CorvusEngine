@@ -121,7 +121,12 @@ void D3D12Driver::Resize(uint32_t width, uint32_t height)
     WaitForGPU();
 
     if(m_swapChain)
+    {
+        const uint64_t fenceValue = m_frameValues[m_frameIndex];
         m_swapChain->Resize(width, height);
+        m_frameIndex = m_swapChain->AcquireImage();
+        m_frameValues[m_frameIndex] = fenceValue;
+    }
 }
 
 void D3D12Driver::EndFrame()
