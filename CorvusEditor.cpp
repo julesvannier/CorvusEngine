@@ -82,6 +82,7 @@ CorvusEditor::CorvusEditor()
 
     constexpr bool assetsDemo = true;
     constexpr bool waterDemo = false;
+    constexpr bool terrainDemo = false;
     if(assetsDemo)
     {
         AddModelToScene("SciFiHelmet", "Assets/SciFiHelmet.gltf", "Assets/SciFiHelmet_BaseColor.png",
@@ -117,6 +118,9 @@ CorvusEditor::CorvusEditor()
         
         if (waterDemo)
             AddWaterToScene({ -6.0f, -0.1f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 1.0f, 1.0f, 1.0f });
+
+        if (terrainDemo)
+            AddTerrainToScene({0.0f, 0.0f, 0.0f}, {100.0f, 100.0f}, 10);
 
         if (!waterDemo)
             AddModelToScene("Cube", "Assets/cube.obj", "", "", "",
@@ -437,6 +441,33 @@ std::shared_ptr<GameObject> CorvusEditor::AddWaterToScene(DirectX::XMFLOAT3 posi
 void CorvusEditor::RemoveModelFromScene(std::shared_ptr<GameObject> goToRemove)
 {
     m_scene->RemoveGameObject(goToRemove);
+}
+
+std::shared_ptr<GameObject> CorvusEditor::AddTerrainToScene(DirectX::XMFLOAT3 position, DirectX::XMFLOAT2 dimensions, int subdivision)
+{
+    auto terrain = std::make_shared<RenderItem>();
+    const std::string terrainIdentifier = "TerrainMesh";
+    terrain->SetPath(terrainIdentifier);
+    terrain->CreateGridMesh(m_device, dimensions, subdivision);
+
+    terrain->GetMaterial().IsTerrain = true;
+
+    auto idRmd = m_meshesInstancesCount.find(terrainIdentifier);
+    if (idRmd != m_meshesInstancesCount.end())
+    {
+        int& count = idRmd->second;
+        count++;
+    }
+    else
+    {
+        m_meshesInstancesCount.emplace(terrainIdentifier, 1);
+    }
+
+    auto go = m_scene->CreateGameObject("Terrain", position, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f});
+    auto meshComp = go->AddComponent<MeshComponent>();
+    meshComp->SetRenderItem(terrain);
+
+    return go;
 }
 
 std::shared_ptr<GameObject> CorvusEditor::AddLightToScene(DirectX::XMFLOAT3 position, DirectX::XMFLOAT4 color, bool randomColor)

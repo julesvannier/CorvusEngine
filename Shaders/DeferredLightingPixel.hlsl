@@ -40,8 +40,8 @@ float CalcShadowFactor(float4 shadowPos, float3 normal, float3 lightDir)
     // Complete projection by doing division by w.
     shadowPos.xyz /= shadowPos.w;
 
-    if(shadowPos.z > 1.0)
-        return 0.0f;
+    if(shadowPos.z > 1.0 || any(shadowPos.xy < 0.0) || any(shadowPos.xy > 1.0))
+        return 1.0f;
 
     // Depth in NDC space.
     float depth = shadowPos.z;
@@ -63,12 +63,9 @@ float CalcShadowFactor(float4 shadowPos, float3 normal, float3 lightDir)
 
     float percentLit = 0.0f;
     for(int i = 0; i < 9; ++i)
-    {
-        float pcf = ShadowMap.SampleCmpLevelZero(CmpSampler, shadowPos.xy + offsets[i], depth).r;
-        percentLit += depth - bias > pcf ? 1.0 : 0.0f;
-    }
+        percentLit += ShadowMap.SampleCmpLevelZero(CmpSampler, shadowPos.xy + offsets[i], depth - bias);
 
-    return 1.0f - (percentLit / 9.0f);
+    return percentLit / 9.0f;
 }
 
 float4 Main(VertexOut Input) : SV_TARGET

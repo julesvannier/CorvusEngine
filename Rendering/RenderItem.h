@@ -16,6 +16,7 @@ struct Material
     std::shared_ptr<Texture> MetallicRoughness;
     bool IsTransparent = false;
     bool IsWater = false;
+    bool IsTerrain = false;
     float Opacity = 0.5f;
     bool CastShadows = true;
 };
@@ -51,6 +52,7 @@ public:
     
     void ImportMesh(std::shared_ptr<D3D12Driver> device, std::string filePath);
     void CreateQuadMesh(std::shared_ptr<D3D12Driver> device);
+    void CreateGridMesh(std::shared_ptr<D3D12Driver> device, DirectX::XMFLOAT2 dimensions, int subdivision);
     void SetPath(const std::string& filePath) { m_path = filePath; }
 
     std::string GetPath() { return m_path; }

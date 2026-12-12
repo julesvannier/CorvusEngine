@@ -1,5 +1,7 @@
 ﻿#include "RenderItem.h"
 
+#include <algorithm>
+
 RenderItem::RenderItem()
 {
 }
@@ -101,6 +103,67 @@ void RenderItem::CreateQuadMesh(std::shared_ptr<D3D12Driver> device)
     out.m_indicesBuffer = device->CreateBuffer(out.m_indexCount * sizeof(uint32_t), 0, BufferType::Index, false);
 
     device->UploadBufferData(vertices.data(), vertices.size() * sizeof(LightVertex), out.m_vertexBuffer);
+    device->UploadBufferData(indices.data(), indices.size() * sizeof(uint32_t), out.m_indicesBuffer);
+    device->FlushUploads();
+
+    m_primitives.push_back(out);
+}
+void RenderItem::CreateGridMesh(std::shared_ptr<D3D12Driver> device, DirectX::XMFLOAT2 dimensions, int subdivision)
+{
+    Primitive out;
+    DirectX::XMStoreFloat4x4(&out.LocalPrimTransform, DirectX::XMMatrixIdentity());
+
+    const int cells = std::max(subdivision, 1);
+    const int rowVerts = cells + 1;
+    const float halfX = dimensions.x * 0.5f;
+    const float halfZ = dimensions.y * 0.5f;
+
+    std::vector<Vertex> vertices;
+    vertices.reserve(rowVerts * rowVerts);
+    for (int z = 0; z < rowVerts; z++)
+    {
+        const float v = (float)z / cells;
+        for (int x = 0; x < rowVerts; x++)
+        {
+            const float u = (float)x / cells;
+            Vertex vertex;
+            vertex.Position = DirectX::XMFLOAT3(-halfX + u * dimensions.x, 0.0f, -halfZ + v * dimensions.y);
+            vertex.UV = DirectX::XMFLOAT2(u, v);
+            vertex.Normal = DirectX::XMFLOAT3(0.0f, 1.0f, 0.0f);
+            vertex.Tangent = DirectX::XMFLOAT3(1.0f, 0.0f, 0.0f);
+            vertex.Binormal = DirectX::XMFLOAT3(0.0f, 0.0f, 1.0f);
+            vertices.push_back(vertex);
+        }
+    }
+
+    std::vector<uint32_t> indices;
+    indices.reserve(cells * cells * 6);
+    for (int z = 0; z < cells; z++)
+    {
+        for (int x = 0; x < cells; x++)
+        {
+            const uint32_t a = z * rowVerts + x;
+            const uint32_t b = a + 1;
+            const uint32_t d = a + rowVerts;
+            const uint32_t c = d + 1;
+
+            indices.push_back(a);
+            indices.push_back(b);
+            indices.push_back(c);
+
+            indices.push_back(a);
+            indices.push_back(c);
+            indices.push_back(d);
+        }
+    }
+
+    out.m_vertexCount = vertices.size();
+    out.m_indexCount = indices.size();
+
+    out.m_vertexBuffer = device->CreateBuffer(out.m_vertexCount * sizeof(Vertex), sizeof(Vertex), BufferType::Vertex, false);
+    out.m_indicesBuffer = device->CreateBuffer(out.m_indexCount * sizeof(uint32_t), 0, BufferType::Index, false);
+
+    device->UploadBufferData(vertices.data(), vertices.size() * sizeof(Vertex), out.m_vertexBuffer);
     device->UploadBufferData(indices.data(), indices.size() * sizeof(uint32_t), out.m_indicesBuffer);
     device->FlushUploads();
 
