@@ -49,6 +49,7 @@ struct GraphicsPipelineSpecs
     int FormatCount;
     TextureFormat DepthFormat;
     bool DepthEnabled;
+    bool DepthWrite = true;
     BlendOperation BlendOperation;
     
     TopologyType Topology = Triangle;

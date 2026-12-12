@@ -219,7 +219,7 @@ GraphicsPipeline::GraphicsPipeline(std::shared_ptr<Device> device, GraphicsPipel
     Desc.RasterizerState.DepthClipEnable = specs.DepthEnabled;
     if(specs.DepthEnabled)
     {
-        Desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+        Desc.DepthStencilState.DepthWriteMask = specs.DepthWrite ? D3D12_DEPTH_WRITE_MASK_ALL : D3D12_DEPTH_WRITE_MASK_ZERO;
         Desc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC(specs.Depth);
         Desc.DSVFormat = DXGI_FORMAT(specs.DepthFormat);
     }

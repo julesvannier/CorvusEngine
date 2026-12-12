@@ -10,6 +10,7 @@ void WaterRenderPass::Initialize(std::shared_ptr<D3D12Driver> device, int width,
     specs.Formats[0] = TextureFormat::RGBA16Float;
     specs.BlendOperation = BlendOperation::Transparency;
     specs.DepthEnabled = true;
+    specs.DepthWrite = false;
     specs.Depth = DepthOperation::Less;
     specs.DepthFormat = TextureFormat::R32Depth;
     specs.Cull = CullMode::Back;
