@@ -375,6 +375,7 @@ void CorvusEditor::Run()
         // ------------------------------------------------------------- Present --------------------------------------------------------------------
         
         commandList->ImageBarrier(backbuffer, D3D12_RESOURCE_STATE_PRESENT);
+        m_device->ResolveGPUTimings();
         commandList->End();
         m_device->ExecuteCommandBuffers({ commandList }, D3D12_COMMAND_LIST_TYPE_DIRECT);
 
@@ -559,6 +560,18 @@ void CorvusEditor::RenderUI(float width, float height)
         const VRAMStats vram = m_device->GetVRAMStats();
         ImGui::Text("VRAM %.1f / %.1f MB", vram.Used / (1024.0 * 1024.0), vram.Total / (1024.0 * 1024.0));
         ImGui::Checkbox("VSync", &m_vsync);
+        if (ImGui::BeginTable("GPUTimings", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV))
+        {
+            for (const GPUTiming& timing : m_device->GetGPUTimings())
+            {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(timing.Name.c_str());
+                ImGui::TableNextColumn();
+                ImGui::Text("%.2f ms", timing.Milliseconds);
+            }
+            ImGui::EndTable();
+        }
         ImGui::End();
 
         ImGui::Begin("Debug");

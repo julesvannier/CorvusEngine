@@ -27,6 +27,7 @@ void ShadowRenderPass::Initialize(std::shared_ptr<D3D12Driver> device, int width
 
 void ShadowRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPassData& globalPassData, const Camera& camera, const std::vector<RenderMeshData>& renderMeshesData, RenderTargetInfo renderTarget)
 {
+    GPUScope gpuScope(device, "Shadow");
     constexpr float sceneBoundsRadius = 20.0f;
     
     DirectX::XMVECTOR lightDir = DirectX::XMLoadFloat3(&globalPassData.DirectionalInfo.Direction);

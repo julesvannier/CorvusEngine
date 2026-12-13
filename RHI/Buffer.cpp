@@ -19,6 +19,8 @@ Buffer::Buffer(std::shared_ptr<Allocator> allocator, uint64_t size, uint64_t str
     ResourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
 
     m_state = type == BufferType::Constant || type == BufferType::Structured || type == BufferType::Copy ? D3D12_RESOURCE_STATE_GENERIC_READ : D3D12_RESOURCE_STATE_COMMON;
+    if (readback)
+        m_state = D3D12_RESOURCE_STATE_COPY_DEST;
 
     m_resource = allocator->Allocate(&AllocationDesc, &ResourceDesc, m_state);
 

@@ -25,6 +25,7 @@ void TransparencyRenderPass::OnResize(std::shared_ptr<D3D12Driver> device, int w
 
 void TransparencyRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPassData& globalPassData, const Camera& camera, const std::vector<RenderMeshData>& renderMeshesData, RenderTargetInfo renderTargetInfo)
 {
+    GPUScope gpuScope(device, "Transparency");
     // Prepass to list all Opacity values
     bool foundTransparentMesh = false;
     std::vector<float> opacityData;

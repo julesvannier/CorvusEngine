@@ -23,6 +23,7 @@ void TonemappingRenderPass::OnResize(std::shared_ptr<D3D12Driver> device, int wi
 
 void TonemappingRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPassData& globalPassData, const Camera& camera, const std::vector<RenderMeshData>& renderMeshesData, RenderTargetInfo renderTarget)
 {
+    GPUScope gpuScope(device, "Tonemapping");
     TonemapConstantBuffer tonemapCbuf;
     tonemapCbuf.Exposure = m_exposure;
     tonemapCbuf.Operator = m_tonemapOperator;

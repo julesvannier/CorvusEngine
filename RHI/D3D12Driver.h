@@ -7,6 +7,7 @@
 #include "CommandQueue.h"
 #include "ComputePipeline.h"
 #include "DescriptorHeap.h"
+#include "GPUProfiler.h"
 #include "GraphicsPipeline.h"
 #include "SwapChain.h"
 #include "Sampler.h"
@@ -74,6 +75,11 @@ public:
 
     void WaitForGPU();
 
+    void BeginGPUScope(const std::string& name) { m_profiler->BeginScope(GetCurrentCommandList()->GetCommandList(), name); }
+    void EndGPUScope() { m_profiler->EndScope(GetCurrentCommandList()->GetCommandList()); }
+    void ResolveGPUTimings() { m_profiler->Resolve(GetCurrentCommandList()->GetCommandList()); }
+    const std::vector<GPUTiming>& GetGPUTimings() const { return m_profiler->GetTimings(); }
+
 private:
     enum class UploadCommandType
     {
@@ -108,6 +114,7 @@ private:
     std::shared_ptr<Allocator> m_allocator;
     std::shared_ptr<UploadAllocator> m_uploadAllocator;
     std::shared_ptr<SwapChain> m_swapChain;
+    std::shared_ptr<GPUProfiler> m_profiler;
     Heaps m_heaps;
 
     uint64_t m_frameIndex;
@@ -123,4 +130,12 @@ private:
     std::shared_ptr<Sampler> m_maxLinearWrapSampler;
     std::shared_ptr<Sampler> m_pointWrapSampler;
     std::shared_ptr<Sampler> m_shadowComparisonSampler;
+};
+
+struct GPUScope
+{
+    GPUScope(const std::shared_ptr<D3D12Driver>& driver, const std::string& name) : m_driver(driver.get()) { m_driver->BeginGPUScope(name); }
+    ~GPUScope() { m_driver->EndGPUScope(); }
+
+    D3D12Driver* m_driver;
 };

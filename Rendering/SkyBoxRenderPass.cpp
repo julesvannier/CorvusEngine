@@ -97,6 +97,7 @@ void SkyBoxRenderPass::Initialize(std::shared_ptr<D3D12Driver> device, int width
 
 void SkyBoxRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPassData& globalPassData, const Camera& camera, const std::vector<RenderMeshData>& renderMeshesData, RenderTargetInfo renderTarget)
 {
+    GPUScope gpuScope(device, "SkyBox");
     auto view = camera.GetViewMatrix();
     auto proj = camera.GetProjMatrix();
     DirectX::XMMATRIX viewProj = view * proj;

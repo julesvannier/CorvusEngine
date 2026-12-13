@@ -19,6 +19,7 @@ D3D12Driver::D3D12Driver(HWND hwnd) : m_frameIndex(0)
     m_uploadAllocator = std::make_shared<UploadAllocator>(m_allocator, 8 * 1024 * 1024, FRAMES_IN_FLIGHT);
     m_uploadAllocator->BeginFrame(m_frameIndex);
     m_swapChain = std::make_shared<SwapChain>(m_device, m_directCommandQueue, m_heaps.RtvHeap, hwnd);
+    m_profiler = std::make_shared<GPUProfiler>(m_device, m_allocator, m_directCommandQueue->GetCommandQueue());
 
     m_linearWrapSampler = CreateSampler(D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_FILTER_MIN_MAG_MIP_LINEAR);
     m_maxLinearWrapSampler = CreateSampler(D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_FILTER_MAXIMUM_MIN_MAG_MIP_LINEAR);
@@ -129,6 +130,7 @@ void D3D12Driver::Resize(uint32_t width, uint32_t height)
         m_frameIndex = m_swapChain->AcquireImage();
         m_frameValues[m_frameIndex] = fenceValue;
         m_uploadAllocator->BeginFrame(m_frameIndex);
+        m_profiler->ReadResults(m_frameIndex);
     }
 }
 
@@ -146,6 +148,7 @@ void D3D12Driver::EndFrame()
     m_frameValues[m_frameIndex] = currentFenceValue + 1;
 
     m_uploadAllocator->BeginFrame(m_frameIndex);
+    m_profiler->ReadResults(m_frameIndex);
 
     m_allocator->GetAllocator()->SetCurrentFrameIndex((UINT)m_frameIndex);
 }
@@ -188,7 +191,9 @@ void D3D12Driver::EndImGuiFrame()
     cmdList->SetDescriptorHeaps(1, pHeaps);
 
     ImGui::Render();
+    m_profiler->BeginScope(cmdList, "ImGui");
     ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), cmdList);
+    m_profiler->EndScope(cmdList);
 }
 
 void D3D12Driver::ExecuteCommandBuffers(const std::vector<std::shared_ptr<CommandList>>& buffers, D3D12_COMMAND_LIST_TYPE type)

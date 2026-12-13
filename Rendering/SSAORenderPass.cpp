@@ -88,6 +88,7 @@ void SSAORenderPass::OnResize(std::shared_ptr<D3D12Driver> device, int width, in
 
 void SSAORenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPassData& globalPassData, const Camera& camera, const std::vector<RenderMeshData>& renderMeshesData, RenderTargetInfo renderTarget)
 {
+    GPUScope gpuScope(device, "SSAO");
     auto ssaoParamsAddress = device->UploadFrameData(globalPassData.SSAOParams);
 
     auto commandList = device->GetCurrentCommandList();

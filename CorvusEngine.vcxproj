@@ -347,6 +347,7 @@
     <ClCompile Include="Rendering\WaterRenderPass.cpp" />
     <ClCompile Include="RHI\Allocator.cpp" />
     <ClCompile Include="RHI\Buffer.cpp" />
+    <ClCompile Include="RHI\GPUProfiler.cpp" />
     <ClCompile Include="RHI\CommandList.cpp" />
     <ClCompile Include="RHI\CommandQueue.cpp" />
     <ClCompile Include="RHI\ComputePipeline.cpp" />
@@ -522,6 +523,7 @@
     <ClInclude Include="Rendering\WaterRenderPass.h" />
     <ClInclude Include="RHI\Allocator.h" />
     <ClInclude Include="RHI\Buffer.h" />
+    <ClInclude Include="RHI\GPUProfiler.h" />
     <ClInclude Include="RHI\CommandList.h" />
     <ClInclude Include="RHI\CommandQueue.h" />
     <ClInclude Include="RHI\ComputePipeline.h" />

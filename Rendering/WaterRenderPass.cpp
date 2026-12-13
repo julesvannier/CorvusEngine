@@ -51,6 +51,7 @@ void WaterRenderPass::OnResize(std::shared_ptr<D3D12Driver> device, int width, i
 
 void WaterRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPassData& globalPassData, const Camera& camera, const std::vector<RenderMeshData>& renderMeshesData, RenderTargetInfo renderTargetInfo)
 {
+    GPUScope gpuScope(device, "Water");
     bool foundWaterMesh = false;
     for (const auto renderMeshData : renderMeshesData)
     {

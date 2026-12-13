@@ -63,6 +63,7 @@ void GBufferRenderPass::OnResize(std::shared_ptr<D3D12Driver> device, int width,
 
 void GBufferRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPassData& globalPassData, const Camera& camera, const std::vector<RenderMeshData>& renderMeshesData, RenderTargetInfo renderTarget)
 {
+    GPUScope gpuScope(device, "GBuffer");
     auto commandList = device->GetCurrentCommandList();
 
     commandList->SetViewport(0, 0, globalPassData.ViewportSizeX, globalPassData.ViewportSizeY);
