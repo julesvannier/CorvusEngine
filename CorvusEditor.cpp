@@ -82,7 +82,7 @@ CorvusEditor::CorvusEditor()
 
     constexpr bool assetsDemo = true;
     constexpr bool waterDemo = false;
-    constexpr bool terrainDemo = false;
+    constexpr bool terrainDemo = true;
     if(assetsDemo)
     {
         AddModelToScene("SciFiHelmet", "Assets/SciFiHelmet.gltf", "Assets/SciFiHelmet_BaseColor.png",
@@ -120,7 +120,7 @@ CorvusEditor::CorvusEditor()
             AddWaterToScene({ -6.0f, -0.1f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 1.0f, 1.0f, 1.0f });
 
         if (terrainDemo)
-            AddTerrainToScene({0.0f, 0.0f, 0.0f}, {100.0f, 100.0f}, 10);
+            AddTerrainToScene({0.0f, -4.0f, 0.0f}, {100.0f, 100.0f}, 10);
 
         if (!waterDemo)
             AddModelToScene("Cube", "Assets/cube.obj", "", "", "",

@@ -15,6 +15,6 @@ private:
     std::shared_ptr<Buffer> m_constantBuffer;
     ShadowMap m_shadowMap;
 
-    int m_shadowMapWidth = 1920;
-    int m_shadowMapHeight = 1080;
+    int m_shadowMapWidth = 0;
+    int m_shadowMapHeight = 0;
 };

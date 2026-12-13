@@ -98,7 +98,7 @@ private:
     WaterConstantBuffer m_waterSettings;
     SSAOConstantBuffer m_ssaoSettings;
 
-    int m_shadowMapResolution = 2048;
+    int m_shadowMapResolution = 4096;
     bool m_enableShadows = true;
     bool m_enableSSAO = true;
     bool m_enableSkyBox = true;

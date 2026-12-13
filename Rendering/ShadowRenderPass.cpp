@@ -18,12 +18,19 @@ void ShadowRenderPass::Initialize(std::shared_ptr<D3D12Driver> device, int width
     m_constantBuffer = device->CreateBuffer(256, 0, BufferType::Constant, false);
     device->CreateConstantBuffer(m_constantBuffer);
 
-    OnResize(device, width, height);
+    m_shadowMapWidth = width;
+    m_shadowMapHeight = height;
+
+    m_shadowMap.DepthBuffer = device->CreateTexture(m_shadowMapWidth, m_shadowMapHeight, TextureFormat::R32Depth, TextureType::DepthTarget, "ShadowMap");
+    device->CreateDepthView(m_shadowMap.DepthBuffer);
+    m_shadowMap.DepthBuffer->SetFormat(TextureFormat::R32Float);
+    device->CreateShaderResourceView(m_shadowMap.DepthBuffer);
+    m_shadowMap.DepthBuffer->SetFormat(TextureFormat::R32Depth);
 }
 
 void ShadowRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPassData& globalPassData, const Camera& camera, const std::vector<RenderMeshData>& renderMeshesData, RenderTargetInfo renderTarget)
 {
-    float sceneBoundsRadius = 15.0f;
+    constexpr float sceneBoundsRadius = 20.0f;
     
     DirectX::XMVECTOR lightDir = DirectX::XMLoadFloat3(&globalPassData.DirectionalInfo.Direction);
     DirectX::XMVECTOR lightPos = DirectX::XMVectorScale(lightDir, -2.0f * sceneBoundsRadius);
@@ -124,14 +131,4 @@ void ShadowRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPas
 
 void ShadowRenderPass::OnResize(std::shared_ptr<D3D12Driver> device, int width, int height)
 {
-    m_shadowMapWidth = width;
-    m_shadowMapHeight = height;
-    
-    m_shadowMap.DepthBuffer.reset();
-
-    m_shadowMap.DepthBuffer = device->CreateTexture(width, height, TextureFormat::R32Depth, TextureType::DepthTarget, "ShadowMap");
-    device->CreateDepthView(m_shadowMap.DepthBuffer);
-    m_shadowMap.DepthBuffer->SetFormat(TextureFormat::R32Float);
-    device->CreateShaderResourceView(m_shadowMap.DepthBuffer);
-    m_shadowMap.DepthBuffer->SetFormat(TextureFormat::R32Depth);
 }
