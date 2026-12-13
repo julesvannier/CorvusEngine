@@ -22,7 +22,12 @@ void GBufferRenderPass::Initialize(std::shared_ptr<D3D12Driver> device, int widt
     m_deferredGeometryPipeline = device->CreateGraphicsPipeline(geomSpecs);
 
     GraphicsPipelineSpecs terrainSpecs = geomSpecs;
+    // terrainSpecs.Fill = FillMode::Wireframe;
+    terrainSpecs.Topology = Patch;
+    terrainSpecs.TessellationEnable = true;
     ShaderCompiler::CompileShader("Shaders/TerrainVertex.hlsl", ShaderType::Vertex, terrainSpecs.ShadersBytecodes[ShaderType::Vertex]);
+    ShaderCompiler::CompileShader("Shaders/TerrainHull.hlsl", ShaderType::Hull, terrainSpecs.ShadersBytecodes[ShaderType::Hull]);
+    ShaderCompiler::CompileShader("Shaders/TerrainDomain.hlsl", ShaderType::Domain, terrainSpecs.ShadersBytecodes[ShaderType::Domain]);
     ShaderCompiler::CompileShader("Shaders/TerrainPixel.hlsl", ShaderType::Pixel, terrainSpecs.ShadersBytecodes[ShaderType::Pixel]);
 
     m_terrainPipeline = device->CreateGraphicsPipeline(terrainSpecs);
@@ -110,6 +115,7 @@ void GBufferRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPa
         }
     }
 
+    commandList->SetTopology(Topology::QuadPatch);
     commandList->BindGraphicsPipeline(m_terrainPipeline);
     commandList->BindGraphicsConstantBuffer(globalPassData.SceneConstantBufferAddress, 0);
 
@@ -127,6 +133,8 @@ void GBufferRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPa
             commandList->DrawIndexed(primitive.m_indexCount, renderMeshData.InstancesTransforms.size());
         }
     }
+
+    commandList->SetTopology(Topology::TriangleList);
 
     std::unordered_map<std::shared_ptr<Texture>, D3D12_RESOURCE_STATES> readBatchedBarriers;
     readBatchedBarriers.emplace(m_GBuffer.AlbedoRenderTarget, D3D12_RESOURCE_STATE_GENERIC_READ);

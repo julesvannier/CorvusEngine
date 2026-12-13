@@ -627,6 +627,8 @@
     <None Include="Shaders\SkyBoxVertex.hlsl" />
     <None Include="Shaders\SSAO.hlsl" />
     <None Include="Shaders\SSAOBlur.hlsl" />
+    <None Include="Shaders\TerrainDomain.hlsl" />
+    <None Include="Shaders\TerrainHull.hlsl" />
     <None Include="Shaders\TerrainPixel.hlsl" />
     <None Include="Shaders\TerrainVertex.hlsl" />
     <None Include="Shaders\Tonemapping.hlsl" />

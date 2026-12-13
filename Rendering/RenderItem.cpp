@@ -137,7 +137,7 @@ void RenderItem::CreateGridMesh(std::shared_ptr<D3D12Driver> device, DirectX::XM
     }
 
     std::vector<uint32_t> indices;
-    indices.reserve(cells * cells * 6);
+    indices.reserve(cells * cells * 4);
     for (int z = 0; z < cells; z++)
     {
         for (int x = 0; x < cells; x++)
@@ -149,11 +149,8 @@ void RenderItem::CreateGridMesh(std::shared_ptr<D3D12Driver> device, DirectX::XM
 
             indices.push_back(a);
             indices.push_back(b);
-            indices.push_back(c);
-
-            indices.push_back(a);
-            indices.push_back(c);
             indices.push_back(d);
+            indices.push_back(c);
         }
     }
 

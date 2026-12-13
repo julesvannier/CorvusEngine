@@ -458,6 +458,7 @@ std::shared_ptr<GameObject> CorvusEditor::AddTerrainToScene(DirectX::XMFLOAT3 po
     terrain->CreateGridMesh(m_device, dimensions, subdivision);
 
     terrain->GetMaterial().IsTerrain = true;
+    terrain->GetMaterial().CastShadows = false;
 
     auto go = m_scene->CreateGameObject("Terrain", position, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f});
     auto meshComp = go->AddComponent<MeshComponent>();

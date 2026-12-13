@@ -376,6 +376,8 @@
     <AdditionalFiles Include="Shaders\ShadowMapPixel.hlsl" />
     <AdditionalFiles Include="Shaders\SSAO.hlsl" />
     <AdditionalFiles Include="Shaders\SSAOBlur.hlsl" />
+    <AdditionalFiles Include="Shaders\TerrainDomain.hlsl" />
+    <AdditionalFiles Include="Shaders\TerrainHull.hlsl" />
     <AdditionalFiles Include="Shaders\TerrainPixel.hlsl" />
     <AdditionalFiles Include="Shaders\TerrainVertex.hlsl" />
     <AdditionalFiles Include="Shaders\Tonemapping.hlsl" />
@@ -591,6 +593,12 @@
       <FileType>Document</FileType>
     </None>
     <None Include="Shaders\SSAOBlur.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="Shaders\TerrainDomain.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="Shaders\TerrainHull.hlsl">
       <FileType>Document</FileType>
     </None>
     <None Include="Shaders\TerrainPixel.hlsl">

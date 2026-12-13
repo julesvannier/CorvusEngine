@@ -7,7 +7,7 @@
 enum class FillMode
 {
     Solid = D3D12_FILL_MODE_SOLID,
-    Line = D3D12_FILL_MODE_WIREFRAME
+    Wireframe = D3D12_FILL_MODE_WIREFRAME
 };
 
 enum class CullMode
