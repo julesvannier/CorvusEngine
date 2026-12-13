@@ -103,6 +103,13 @@ struct ShadowMapConstantBuffer
     DirectX::XMFLOAT4X4 ViewProj;
 };
 
+struct TerrainConstantBuffer
+{
+    DirectX::XMFLOAT2 TerrainSize;
+    float Displacement;
+    float Padding;
+};
+
 struct SSAOConstantBuffer
 {
     float Radius = 0.25f;

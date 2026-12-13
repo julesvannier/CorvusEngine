@@ -69,7 +69,6 @@ private:
     std::shared_ptr<Scene> m_scene;
     std::shared_ptr<GameObject> m_selectedGo;
 
-
     std::vector<std::tuple<LogType, std::string>> m_loggedMessages;
 
     float m_startTime;
@@ -88,6 +87,8 @@ private:
 
     float m_dirLightDirection[3] = { -0.85f, -1.0f, -0.7f };
     float m_dirLightIntensity = 0.8f;
+    float m_terrainDisplacement = 19.0f;
+    DirectX::XMFLOAT2 m_terrainSize = { 1.0f, 1.0f };
 
     float m_defaultLightConstAttenuation = 0.65f;
     float m_defaultLightLinearAttenuation = 0.1f;

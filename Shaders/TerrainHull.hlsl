@@ -10,7 +10,7 @@ struct PatchTess
     float InsideTessFactor[2] : SV_InsideTessFactor;
 };
 
-static const float TessFactor = 16.0;
+static const float TessFactor = 32.0;
 
 PatchTess ConstantHS(InputPatch<ControlPoint, 4> patch, uint patchID : SV_PrimitiveID)
 {

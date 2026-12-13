@@ -120,7 +120,7 @@ CorvusEditor::CorvusEditor()
             AddWaterToScene({ -6.0f, -0.1f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 1.0f, 1.0f, 1.0f });
 
         if (terrainDemo)
-            AddTerrainToScene({0.0f, -4.0f, 0.0f}, {100.0f, 100.0f}, 10);
+            AddTerrainToScene({0.0f, -14.0f, 0.0f}, {150.0f, 150.0f}, 10);
 
         if (!waterDemo)
             AddModelToScene("Cube", "Assets/cube.obj", "", "", "",
@@ -289,6 +289,8 @@ void CorvusEditor::Run()
         passData.PointLights = m_enablePointLights ? pointLights : pl;
         passData.DirectionalInfo.Direction = { m_dirLightDirection[0], m_dirLightDirection[1], m_dirLightDirection[2] };
         passData.DirectionalInfo.Intensity = m_dirLightIntensity;
+        passData.TerrainDisplacement = m_terrainDisplacement;
+        passData.TerrainSize = m_terrainSize;
         passData.ViewportSizeX = m_viewportCachedSize.x;
         passData.ViewportSizeY = m_viewportCachedSize.y;
         passData.EnviroMaps = m_skyboxPass->GetEnvironmentMaps();
@@ -457,9 +459,15 @@ std::shared_ptr<GameObject> CorvusEditor::AddTerrainToScene(DirectX::XMFLOAT3 po
     const std::string terrainIdentifier = "TerrainMesh";
     terrain->SetPath(terrainIdentifier);
     terrain->CreateGridMesh(m_device, dimensions, subdivision);
+    m_terrainSize = dimensions;
 
     terrain->GetMaterial().IsTerrain = true;
     terrain->GetMaterial().CastShadows = false;
+
+    Image heightmapImg;
+    terrain->GetMaterial().Heightmap = m_resourceManager->LoadTexture("Assets/Heightmap2.png", heightmapImg, TextureFormat::R16Norm);
+    if (m_device->HasPendingUploads())
+        m_device->FlushUploads();
 
     auto go = m_scene->CreateGameObject("Terrain", position, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f});
     auto meshComp = go->AddComponent<MeshComponent>();
@@ -582,6 +590,7 @@ void CorvusEditor::RenderUI(float width, float height)
         ImGui::Separator();
         ImGui::SliderFloat3("DirLight Direction", m_dirLightDirection, -1.0f, 1.0f);
         ImGui::SliderFloat("DirLight Intensity", &m_dirLightIntensity, 0.0f, 3.0f);
+        ImGui::SliderFloat("Terrain Displacement", &m_terrainDisplacement, 0.0f, 40.0f);
         ImGui::Separator();
         ImGui::Checkbox("Enable SkyBox", &m_enableSkyBox);
         ImGui::Checkbox("Enable Point Lights", &m_enablePointLights);

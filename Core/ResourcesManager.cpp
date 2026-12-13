@@ -23,7 +23,13 @@ std::shared_ptr<Texture> ResourcesManager::LoadTexture(const std::string& texPat
                 return tex;
         }
 
-        img.LoadImageFromFile(texPath);
+        if (format == TextureFormat::R16Norm)
+        {
+            img.LoadImage16FromFile(texPath);
+            img.NormalizeRange16();
+        }
+        else
+            img.LoadImageFromFile(texPath);
         auto texture = device->CreateTexture(img.Width, img.Height, format, TextureType::ShaderResource, texPath.c_str());
         device->CreateShaderResourceView(texture);
         device->UploadTextureData(img, texture);

@@ -15,6 +15,16 @@ cbuffer CBuf : register(b0)
     float2 Padding2;
 };
 
+SamplerState HeightmapSampler : register(s2);
+Texture2D<float> Heightmap : register(t3);
+
+cbuffer TerrainCBuf : register(b4)
+{
+    float2 TerrainSize;
+    float Displacement;
+    float TerrainPadding;
+};
+
 struct ControlPoint
 {
     float3 PositionWS : POSITION;
@@ -31,7 +41,6 @@ struct DomainOut
 {
     float4 Position : SV_POSITION;
     float3 PositionWS : TEXCOORD0;
-    float3 normal : NORMAL;
     float2 uv : TEXCOORD1;
 };
 
@@ -44,9 +53,9 @@ DomainOut Main(PatchTess patchTess, float2 domainUV : SV_DomainLocation, const O
     float2 uv1 = lerp(quad[2].uv, quad[3].uv, domainUV.x);
 
     DomainOut output;
-    output.PositionWS = lerp(p0, p1, domainUV.y);
-    output.Position = mul(mul(float4(output.PositionWS, 1.0), View), Proj);
-    output.normal = float3(0.0, 1.0, 0.0);
     output.uv = lerp(uv0, uv1, domainUV.y);
+    output.PositionWS = lerp(p0, p1, domainUV.y);
+    output.PositionWS.y += Heightmap.SampleLevel(HeightmapSampler, output.uv, 0) * Displacement;
+    output.Position = mul(mul(float4(output.PositionWS, 1.0), View), Proj);
     return output;
 }

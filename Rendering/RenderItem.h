@@ -17,6 +17,7 @@ struct Material
     bool IsTransparent = false;
     bool IsWater = false;
     bool IsTerrain = false;
+    std::shared_ptr<Texture> Heightmap;
     float Opacity = 0.5f;
     bool CastShadows = true;
 };

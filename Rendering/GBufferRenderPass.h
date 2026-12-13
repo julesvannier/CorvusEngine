@@ -14,6 +14,7 @@ private:
     std::shared_ptr<GraphicsPipeline> m_deferredGeometryPipeline;
     std::shared_ptr<GraphicsPipeline> m_terrainPipeline;
     std::shared_ptr<Sampler> m_textureSampler;
+    std::shared_ptr<Sampler> m_heightmapSampler;
 
     GBuffer m_GBuffer;
 };

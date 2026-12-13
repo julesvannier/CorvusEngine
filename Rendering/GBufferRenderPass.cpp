@@ -3,6 +3,7 @@
 void GBufferRenderPass::Initialize(std::shared_ptr<D3D12Driver> device, int width, int height)
 {
     m_textureSampler = device->GetLinearWrapSampler();
+    m_heightmapSampler = device->CreateSampler(D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_FILTER_MIN_MAG_MIP_LINEAR);
 
     GraphicsPipelineSpecs geomSpecs;
     geomSpecs.FormatCount = 4;
@@ -119,13 +120,20 @@ void GBufferRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPa
     commandList->SetTopology(Topology::QuadPatch);
     commandList->BindGraphicsPipeline(m_terrainPipeline);
     commandList->BindGraphicsConstantBuffer(globalPassData.SceneConstantBufferAddress, 0);
+    commandList->BindGraphicsSampler(m_heightmapSampler, 2);
+
+    TerrainConstantBuffer terrainCbuf = {};
+    terrainCbuf.Displacement = globalPassData.TerrainDisplacement;
+    terrainCbuf.TerrainSize = globalPassData.TerrainSize;
+    commandList->BindGraphicsConstantBuffer(device->UploadFrameData(terrainCbuf), 4);
 
     for(const auto& renderMeshData : renderMeshesData)
     {
-        if (!renderMeshData.Material.IsTerrain)
+        if (!renderMeshData.Material.IsTerrain || !renderMeshData.Material.Heightmap)
             continue;
 
         commandList->SetGraphicsShaderResource(renderMeshData.InstancesDataAddress, 1);
+        commandList->BindGraphicsShaderResource(renderMeshData.Material.Heightmap, 3);
 
         for(const auto& primitive : renderMeshData.Primitives)
         {

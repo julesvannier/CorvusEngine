@@ -44,6 +44,8 @@ struct GlobalPassData
     ShadowMap ShadowMap;
     GBuffer GBuffer;
     WaterConstantBuffer WaterParams;
+    float TerrainDisplacement;
+    DirectX::XMFLOAT2 TerrainSize;
     EnvironmentMaps EnviroMaps;
     bool EnableSSAO;
     SSAOConstantBuffer SSAOParams;
