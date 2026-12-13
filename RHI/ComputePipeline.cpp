@@ -29,11 +29,17 @@ ComputePipeline::ComputePipeline(std::shared_ptr<Device> device, Shader& shader)
         D3D12_SHADER_INPUT_BIND_DESC ShaderInputBindDesc = ShaderBinds[ShaderBindIndex];
 
         bool isStructuredBuffer = ShaderInputBindDesc.Type == D3D_SIT_STRUCTURED;
+        bool isConstantBuffer = ShaderInputBindDesc.Type == D3D_SIT_CBUFFER;
 
         D3D12_ROOT_PARAMETER RootParameter = {};
-        RootParameter.ParameterType = isStructuredBuffer ? D3D12_ROOT_PARAMETER_TYPE_SRV : D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+        if (isStructuredBuffer)
+            RootParameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
+        else if (isConstantBuffer)
+            RootParameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+        else
+            RootParameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
 
-        if (!isStructuredBuffer)
+        if (!isStructuredBuffer && !isConstantBuffer)
         {
             D3D12_DESCRIPTOR_RANGE Range = {};
             Range.NumDescriptors = 1;
@@ -48,9 +54,6 @@ ComputePipeline::ComputePipeline(std::shared_ptr<Device> device, Shader& shader)
                 break;
             case D3D_SIT_UAV_RWTYPED:
                 Range.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_UAV;
-                break;
-            case D3D_SIT_CBUFFER:
-                Range.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_CBV;
                 break;
             case D3D_SIT_UAV_RWBYTEADDRESS:
                 Range.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_UAV;

@@ -29,15 +29,10 @@ void LightingRenderPass::Initialize(std::shared_ptr<D3D12Driver> device, int wid
 
     m_deferredPointLightPipeline = device->CreateGraphicsPipeline(pointLightSpecs);
 
-    m_sceneConstantBuffer = device->CreateBuffer(512, 0, BufferType::Constant, false);
-    device->CreateConstantBuffer(m_sceneConstantBuffer);
-
     OnResize(device, width, height);
 
     m_pointLightMesh = std::make_shared<RenderItem>();
     m_pointLightMesh->ImportMesh(device, "Assets/sphere.gltf");
-    m_instancedLightsInstanceDataTransformBuffer = device->CreateBuffer(sizeof(InstanceData) * MAX_LIGHTS, sizeof(InstanceData), BufferType::Structured, false);
-    m_instancedLightsInstanceDataInfoBuffer = device->CreateBuffer(sizeof(PointLight) * MAX_LIGHTS, sizeof(PointLight), BufferType::Structured, false);
 }
 
 void LightingRenderPass::OnResize(std::shared_ptr<D3D12Driver> device, int width, int height)
@@ -46,35 +41,8 @@ void LightingRenderPass::OnResize(std::shared_ptr<D3D12Driver> device, int width
 
 void LightingRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPassData& globalPassData, const Camera& camera, const std::vector<RenderMeshData>& renderMeshesData, RenderTargetInfo renderTarget)
 {
-    auto view = camera.GetViewMatrix();
-    auto proj = camera.GetProjMatrix();
-    auto invViewProj = camera.GetInvViewProjMatrix();
-
-    SceneConstantBuffer cbuf;
-    cbuf.Time = globalPassData.ElapsedTime;
-    cbuf.CameraPosition = camera.GetPosition();
-    cbuf.Mode = globalPassData.ViewMode;
-    cbuf.DirLightDirection = globalPassData.DirectionalInfo.Direction;
-    cbuf.DirLightIntensity = globalPassData.DirectionalInfo.Intensity;
-    cbuf.ScreenDimensions[0] = globalPassData.ViewportSizeX;
-    cbuf.ScreenDimensions[1] = globalPassData.ViewportSizeY;
-    DirectX::XMStoreFloat4x4(&cbuf.View, view);
-    DirectX::XMStoreFloat4x4(&cbuf.Proj, proj);
-    DirectX::XMStoreFloat4x4(&cbuf.InvViewProj, invViewProj);
-    cbuf.ShadowTransform = globalPassData.ShadowMap.ShadowTransform;
-    cbuf.ShadowEnabled = globalPassData.EnableShadows;
-    cbuf.AOEnabled = globalPassData.EnableSSAO;
-
     auto GBuffer = globalPassData.GBuffer;
-        
-    void* data;
-    m_sceneConstantBuffer->Map(0, 0, &data);
-    if (data)
-    {
-        memcpy(data, &cbuf, sizeof(SceneConstantBuffer));
-        m_sceneConstantBuffer->Unmap(0, 0);
-    }
-    
+
     auto commandList = device->GetCurrentCommandList();
     commandList->SetViewport(0, 0, globalPassData.ViewportSizeX, globalPassData.ViewportSizeY);
 
@@ -85,7 +53,7 @@ void LightingRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalP
     
     commandList->SetTopology(Topology::TriangleList);
     commandList->BindGraphicsPipeline(m_deferredDirLightPipeline);
-    commandList->BindGraphicsConstantBuffer(m_sceneConstantBuffer, 0);
+    commandList->BindGraphicsConstantBuffer(globalPassData.SceneConstantBufferAddress, 0);
     commandList->BindGraphicsSampler(m_textureSampler, 1);
     commandList->BindGraphicsShaderResource(GBuffer.AlbedoRenderTarget, 2);
     commandList->BindGraphicsShaderResource(GBuffer.NormalRenderTarget, 3);
@@ -110,7 +78,7 @@ void LightingRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalP
 
     commandList->SetTopology(Topology::TriangleList);
     commandList->BindGraphicsPipeline(m_deferredPointLightPipeline);
-    commandList->BindGraphicsConstantBuffer(m_sceneConstantBuffer, 0);
+    commandList->BindGraphicsConstantBuffer(globalPassData.SceneConstantBufferAddress, 0);
     commandList->BindGraphicsShaderResource(GBuffer.AlbedoRenderTarget, 2);
     commandList->BindGraphicsShaderResource(GBuffer.NormalRenderTarget, 3);
     commandList->BindGraphicsShaderResource(GBuffer.MetallicRoughnessRenderTarget, 4);
@@ -129,24 +97,11 @@ void LightingRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalP
         instancesData.emplace_back(instanceData);
     }
 
-    void* dt;
-    m_instancedLightsInstanceDataTransformBuffer->Map(0, 0, &dt);
-    if (dt)
-    {
-        memcpy(dt, instancesData.data(), sizeof(InstanceData) * globalPassData.PointLights.size());
-        m_instancedLightsInstanceDataTransformBuffer->Unmap(0, 0);
-    }
+    auto transformsAddress = device->UploadFrameData(instancesData.data(), sizeof(InstanceData) * instancesData.size());
+    auto infosAddress = device->UploadFrameData(globalPassData.PointLights.data(), sizeof(PointLight) * globalPassData.PointLights.size());
 
-    void* dt2;
-    m_instancedLightsInstanceDataInfoBuffer->Map(0, 0, &dt2);
-    if (dt2)
-    {
-        memcpy(dt2, globalPassData.PointLights.data(), sizeof(PointLight) * globalPassData.PointLights.size());
-        m_instancedLightsInstanceDataInfoBuffer->Unmap(0, 0);
-    }
-
-    commandList->SetGraphicsShaderResource(m_instancedLightsInstanceDataTransformBuffer, 1);
-    commandList->SetGraphicsShaderResource(m_instancedLightsInstanceDataInfoBuffer, 6);
+    commandList->SetGraphicsShaderResource(transformsAddress, 1);
+    commandList->SetGraphicsShaderResource(infosAddress, 6);
     commandList->BindVertexBuffer(m_pointLightMesh->GetPrimitives()[0].m_vertexBuffer);
     commandList->BindIndexBuffer(m_pointLightMesh->GetPrimitives()[0].m_indicesBuffer);
     commandList->DrawIndexed(m_pointLightMesh->GetPrimitives()[0].m_indexCount, globalPassData.PointLights.size());

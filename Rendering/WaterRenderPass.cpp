@@ -23,12 +23,6 @@ void WaterRenderPass::Initialize(std::shared_ptr<D3D12Driver> device, int width,
     ShaderCompiler::CompileShader("Shaders/WaterPixel.hlsl", ShaderType::Pixel, specs.ShadersBytecodes[ShaderType::Pixel]);
 
     m_waterTesselationPipeline = device->CreateGraphicsPipeline(specs);
-    
-    m_sceneConstantBuffer = device->CreateBuffer(512, 0, BufferType::Constant, false);
-    device->CreateConstantBuffer(m_sceneConstantBuffer);
-
-    m_waterConstantBuffer = device->CreateBuffer(256, 0, BufferType::Constant, false);
-    device->CreateConstantBuffer(m_waterConstantBuffer);
 
     Image noiseImg;
     noiseImg.LoadImageFromFile("Assets/waterNoise.png");
@@ -70,44 +64,8 @@ void WaterRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPass
 
     if (!foundWaterMesh)
         return;
-    
-    auto view = camera.GetViewMatrix();
-    auto proj = camera.GetProjMatrix();
-    auto invViewProj = camera.GetInvViewProjMatrix();
 
-    SceneConstantBuffer cbuf;
-    cbuf.Time = globalPassData.ElapsedTime;
-    cbuf.CameraPosition = camera.GetPosition();
-    cbuf.Mode = globalPassData.ViewMode;
-    cbuf.DirLightDirection = globalPassData.DirectionalInfo.Direction;
-    cbuf.DirLightIntensity = globalPassData.DirectionalInfo.Intensity;
-    cbuf.ScreenDimensions[0] = globalPassData.ViewportSizeX;
-    cbuf.ScreenDimensions[1] = globalPassData.ViewportSizeY;
-    DirectX::XMStoreFloat4x4(&cbuf.View, view);
-    DirectX::XMStoreFloat4x4(&cbuf.Proj, proj);
-    DirectX::XMStoreFloat4x4(&cbuf.InvViewProj, invViewProj);
-    cbuf.ShadowTransform = globalPassData.ShadowMap.ShadowTransform;
-    cbuf.ShadowEnabled = globalPassData.EnableShadows;
-    cbuf.AOEnabled = globalPassData.EnableSSAO;
-        
-    void* data;
-    m_sceneConstantBuffer->Map(0, 0, &data);
-    if (data)
-    {
-        memcpy(data, &cbuf, sizeof(SceneConstantBuffer));
-        m_sceneConstantBuffer->Unmap(0, 0);
-    }
-
-    WaterConstantBuffer waterCb;
-    waterCb = globalPassData.WaterParams;
-
-    void* data2;
-    m_waterConstantBuffer->Map(0, 0, &data2);
-    if (data2)
-    {
-        memcpy(data2, &waterCb, sizeof(WaterConstantBuffer));
-        m_waterConstantBuffer->Unmap(0, 0);
-    }
+    auto waterParamsAddress = device->UploadFrameData(globalPassData.WaterParams);
 
     auto commandList = device->GetCurrentCommandList();
     
@@ -116,8 +74,8 @@ void WaterRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPass
     commandList->ImageBarrier(renderTargetInfo.RenderTexture, D3D12_RESOURCE_STATE_RENDER_TARGET);
     commandList->ImageBarrier(renderTargetInfo.DepthBuffer, D3D12_RESOURCE_STATES(D3D12_RESOURCE_STATE_DEPTH_READ | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE));
     commandList->BindRenderTargets({ renderTargetInfo.RenderTexture }, renderTargetInfo.DepthBuffer);
-    commandList->BindGraphicsConstantBuffer(m_sceneConstantBuffer, 0);
-    commandList->BindGraphicsConstantBuffer(m_waterConstantBuffer, 2);
+    commandList->BindGraphicsConstantBuffer(globalPassData.SceneConstantBufferAddress, 0);
+    commandList->BindGraphicsConstantBuffer(waterParamsAddress, 2);
     commandList->BindGraphicsSampler(m_textureSampler, 3);
     commandList->BindGraphicsShaderResource(m_normalMap, 4);
     commandList->BindGraphicsShaderResource(m_normalMap2, 5);
@@ -134,26 +92,7 @@ void WaterRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPass
         if (!material.IsWater)
             continue;
 
-        std::vector<InstanceData> instancesData;
-        for(auto instanceTransform : renderMeshData.InstancesTransforms)
-        {
-            InstanceData instanceData;
-            instanceData.WorldMat = instanceTransform;
-            instanceData.HasAlbedo = material.HasAlbedo;
-            instanceData.HasNormalMap = material.HasNormal;
-            instanceData.HasMetallicRoughness = material.HasMetallicRoughness;
-            instancesData.emplace_back(instanceData);
-        }
-
-        void* dt;
-        renderMeshData.InstancesDataBuffer->Map(0, 0, &dt);
-        if (dt)
-        {
-            memcpy(dt, instancesData.data(), sizeof(InstanceData) * renderMeshData.InstancesTransforms.size());
-            renderMeshData.InstancesDataBuffer->Unmap(0, 0);
-        }
-
-        commandList->SetGraphicsShaderResource(renderMeshData.InstancesDataBuffer, 1);
+        commandList->SetGraphicsShaderResource(renderMeshData.InstancesDataAddress, 1);
 
         const auto primitives = renderMeshData.Primitives;
         for(const auto& primitive : primitives)

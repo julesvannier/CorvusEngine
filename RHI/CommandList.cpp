@@ -175,12 +175,22 @@ void CommandList::BindIndexBuffer(std::shared_ptr<Buffer> buffer)
 
 void CommandList::BindGraphicsConstantBuffer(std::shared_ptr<Buffer> buffer, int idx)
 {
-    m_commandList->SetGraphicsRootDescriptorTable(idx, buffer->m_descriptorHandle.GPU);
+    m_commandList->SetGraphicsRootConstantBufferView(idx, buffer->GetResource().Resource->GetGPUVirtualAddress());
+}
+
+void CommandList::BindGraphicsConstantBuffer(D3D12_GPU_VIRTUAL_ADDRESS address, int idx)
+{
+    m_commandList->SetGraphicsRootConstantBufferView(idx, address);
 }
 
 void CommandList::BindComputeConstantBuffer(std::shared_ptr<Buffer> buffer, int idx)
 {
-    m_commandList->SetComputeRootDescriptorTable(idx, buffer->m_descriptorHandle.GPU);
+    m_commandList->SetComputeRootConstantBufferView(idx, buffer->GetResource().Resource->GetGPUVirtualAddress());
+}
+
+void CommandList::BindComputeConstantBuffer(D3D12_GPU_VIRTUAL_ADDRESS address, int idx)
+{
+    m_commandList->SetComputeRootConstantBufferView(idx, address);
 }
 
 void CommandList::BindGraphicsPipeline(std::shared_ptr<GraphicsPipeline> pipeline)
@@ -238,6 +248,11 @@ void CommandList::BindComputeSampler(std::shared_ptr<Sampler> sampler, int idx)
 void CommandList::SetGraphicsShaderResource(std::shared_ptr<Buffer> buffer, int idx)
 {
     m_commandList->SetGraphicsRootShaderResourceView(idx, buffer->GetResource().Resource->GetGPUVirtualAddress());
+}
+
+void CommandList::SetGraphicsShaderResource(D3D12_GPU_VIRTUAL_ADDRESS address, int idx)
+{
+    m_commandList->SetGraphicsRootShaderResourceView(idx, address);
 }
 
 void CommandList::SetComputeShaderResource(std::shared_ptr<Buffer> buffer, int idx)

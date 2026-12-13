@@ -11,6 +11,7 @@
 #include "SwapChain.h"
 #include "Sampler.h"
 #include "TextureCube.h"
+#include "UploadAllocator.h"
 
 struct Image;
 
@@ -66,6 +67,11 @@ public:
     bool HasPendingUploads() const { return !m_uploadCommands.empty(); }
     void FlushUploads();
 
+    UploadAllocation AllocateUpload(uint64_t size, uint64_t alignment = 256) { return m_uploadAllocator->Allocate(size, alignment); }
+    D3D12_GPU_VIRTUAL_ADDRESS UploadFrameData(const void* data, uint64_t size);
+    template<typename T>
+    D3D12_GPU_VIRTUAL_ADDRESS UploadFrameData(const T& data) { return UploadFrameData(&data, sizeof(T)); }
+
     void WaitForGPU();
 
 private:
@@ -100,6 +106,7 @@ private:
     std::shared_ptr<CommandQueue> m_computeCommandQueue;
     std::shared_ptr<CommandQueue> m_copyCommandQueue;
     std::shared_ptr<Allocator> m_allocator;
+    std::shared_ptr<UploadAllocator> m_uploadAllocator;
     std::shared_ptr<SwapChain> m_swapChain;
     Heaps m_heaps;
 

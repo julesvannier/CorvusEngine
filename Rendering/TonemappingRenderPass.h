@@ -21,5 +21,4 @@ private:
 
     std::shared_ptr<ComputePipeline> m_tonemapPipeline;
     std::shared_ptr<Texture> m_displayTexture;
-    std::shared_ptr<Buffer> m_tonemapParamsBuffer;
 };

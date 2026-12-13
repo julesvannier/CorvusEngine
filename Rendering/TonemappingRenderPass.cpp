@@ -6,9 +6,6 @@ void TonemappingRenderPass::Initialize(std::shared_ptr<D3D12Driver> device, int 
     ShaderCompiler::CompileShader("Shaders/Tonemapping.hlsl", ShaderType::Compute, tonemapShader);
     m_tonemapPipeline = device->CreateComputePipeline(tonemapShader);
 
-    m_tonemapParamsBuffer = device->CreateBuffer(256, 0, BufferType::Constant, false);
-    device->CreateConstantBuffer(m_tonemapParamsBuffer);
-
     OnResize(device, width, height);
 }
 
@@ -31,14 +28,7 @@ void TonemappingRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const Glob
     tonemapCbuf.Operator = m_tonemapOperator;
     tonemapCbuf.Saturation = m_saturation;
     tonemapCbuf.Hue = DirectX::XMConvertToRadians(m_hue);
-
-    void* data;
-    m_tonemapParamsBuffer->Map(0, 0, &data);
-    if (data)
-    {
-        memcpy(data, &tonemapCbuf, sizeof(TonemapConstantBuffer));
-        m_tonemapParamsBuffer->Unmap(0, 0);
-    }
+    auto tonemapParamsAddress = device->UploadFrameData(tonemapCbuf);
 
     auto commandList = device->GetCurrentCommandList();
 
@@ -46,7 +36,7 @@ void TonemappingRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const Glob
     commandList->ImageBarrier(m_displayTexture, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
     commandList->BindComputeUnorderedAccessView(m_displayTexture, 0);
     commandList->BindComputeShaderResource(renderTarget.RenderTexture, 1);
-    commandList->BindComputeConstantBuffer(m_tonemapParamsBuffer, 2);
+    commandList->BindComputeConstantBuffer(tonemapParamsAddress, 2);
 
     commandList->Dispatch((m_width + 31) / 32, (m_height + 31) / 32, 1);
 

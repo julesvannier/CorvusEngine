@@ -98,11 +98,17 @@ GraphicsPipeline::GraphicsPipeline(std::shared_ptr<Device> device, GraphicsPipel
         processedBinds.emplace_back(ShaderInputBindDesc.Name);
 
         bool isStructuredBuffer = ShaderInputBindDesc.Type == D3D_SIT_STRUCTURED;
-        
-        D3D12_ROOT_PARAMETER RootParameter = {};
-        RootParameter.ParameterType = isStructuredBuffer ? D3D12_ROOT_PARAMETER_TYPE_SRV : D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+        bool isConstantBuffer = ShaderInputBindDesc.Type == D3D_SIT_CBUFFER;
 
-        if(!isStructuredBuffer)
+        D3D12_ROOT_PARAMETER RootParameter = {};
+        if(isStructuredBuffer)
+            RootParameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
+        else if(isConstantBuffer)
+            RootParameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+        else
+            RootParameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+
+        if(!isStructuredBuffer && !isConstantBuffer)
         {
             D3D12_DESCRIPTOR_RANGE Range = {};
             Range.NumDescriptors = 1;
@@ -119,9 +125,6 @@ GraphicsPipeline::GraphicsPipeline(std::shared_ptr<Device> device, GraphicsPipel
                 break;
             case D3D_SIT_UAV_RWTYPED:
                 Range.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_UAV;
-                break;
-            case D3D_SIT_CBUFFER:
-                Range.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_CBV;
                 break;
             default:
                 LOG(Error, "GraphicsPipeline : unsupported shader resource !");

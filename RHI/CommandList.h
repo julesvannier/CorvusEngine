@@ -40,7 +40,9 @@ public:
     void BindVertexBuffer(std::shared_ptr<Buffer> buffer);
     void BindIndexBuffer(std::shared_ptr<Buffer> buffer);
     void BindGraphicsConstantBuffer(std::shared_ptr<Buffer> buffer, int idx);
+    void BindGraphicsConstantBuffer(D3D12_GPU_VIRTUAL_ADDRESS address, int idx);
     void BindComputeConstantBuffer(std::shared_ptr<Buffer> buffer, int idx);
+    void BindComputeConstantBuffer(D3D12_GPU_VIRTUAL_ADDRESS address, int idx);
     void BindGraphicsPipeline(std::shared_ptr<GraphicsPipeline> pipeline);
     void BindComputePipeline(std::shared_ptr<ComputePipeline> pipeline);
     void BindGraphicsShaderResource(std::shared_ptr<Texture> texture, int idx);
@@ -52,6 +54,7 @@ public:
     void BindGraphicsSampler(std::shared_ptr<Sampler> sampler, int idx);
     void BindComputeSampler(std::shared_ptr<Sampler> sampler, int idx);
     void SetGraphicsShaderResource(std::shared_ptr<Buffer> buffer, int idx);
+    void SetGraphicsShaderResource(D3D12_GPU_VIRTUAL_ADDRESS address, int idx);
     void SetComputeShaderResource(std::shared_ptr<Buffer> buffer, int idx);
     void Draw(int vertexCount, int instanceCount = 1);
     void DrawIndexed(int indexCount, int instanceCount = 1);

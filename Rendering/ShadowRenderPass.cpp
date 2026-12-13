@@ -15,9 +15,6 @@ void ShadowRenderPass::Initialize(std::shared_ptr<D3D12Driver> device, int width
 
     m_shadowPipeline = device->CreateGraphicsPipeline(shadowSpecs);
 
-    m_constantBuffer = device->CreateBuffer(256, 0, BufferType::Constant, false);
-    device->CreateConstantBuffer(m_constantBuffer);
-
     m_shadowMapWidth = width;
     m_shadowMapHeight = height;
 
@@ -67,15 +64,8 @@ void ShadowRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPas
 
     ShadowMapConstantBuffer cbuf;
     DirectX::XMStoreFloat4x4(&cbuf.ViewProj, viewProj);
+    auto constantBufferAddress = device->UploadFrameData(cbuf);
 
-    void* data;
-    m_constantBuffer->Map(0, 0, &data);
-    if (data)
-    {
-        memcpy(data, &cbuf, sizeof(ShadowMapConstantBuffer));
-        m_constantBuffer->Unmap(0, 0);
-    }
-    
     auto commandList = device->GetCurrentCommandList();
 
     commandList->ImageBarrier(m_shadowMap.DepthBuffer, D3D12_RESOURCE_STATE_DEPTH_WRITE);
@@ -86,7 +76,7 @@ void ShadowRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPas
 
     commandList->SetTopology(Topology::TriangleList);
     commandList->BindGraphicsPipeline(m_shadowPipeline);
-    commandList->BindGraphicsConstantBuffer(m_constantBuffer, 0);
+    commandList->BindGraphicsConstantBuffer(constantBufferAddress, 0);
 
     for(const auto renderMeshData : renderMeshesData)
     {
@@ -94,31 +84,10 @@ void ShadowRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPas
 
         if (!material.CastShadows)
             continue;
-        
-        std::vector<InstanceData> instancesData;
-        for(const auto& instanceTransform : renderMeshData.InstancesTransforms)
-        {
-            InstanceData instanceData;
-            instanceData.WorldMat = instanceTransform;
-            instanceData.WorldMat = instanceTransform;
-            instanceData.HasAlbedo = material.HasAlbedo;
-            instanceData.HasNormalMap = material.HasNormal;
-            instanceData.HasMetallicRoughness = material.HasMetallicRoughness;
-            instancesData.emplace_back(instanceData);
-        }
 
-        void* dt;
-        renderMeshData.InstancesDataBuffer->Map(0, 0, &dt);
-        if (dt)
-        {
-            memcpy(dt, instancesData.data(), sizeof(InstanceData) * renderMeshData.InstancesTransforms.size());
-            renderMeshData.InstancesDataBuffer->Unmap(0, 0);
-        }
+        commandList->SetGraphicsShaderResource(renderMeshData.InstancesDataAddress, 1);
 
-        commandList->SetGraphicsShaderResource(renderMeshData.InstancesDataBuffer, 1);
-
-        const auto primitives = renderMeshData.Primitives;
-        for(const auto& primitive : primitives)
+        for (const auto& primitive : renderMeshData.Primitives)
         {
             commandList->BindVertexBuffer(primitive.m_vertexBuffer);
             commandList->BindIndexBuffer(primitive.m_indicesBuffer);

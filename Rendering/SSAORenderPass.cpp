@@ -15,12 +15,6 @@ void SSAORenderPass::Initialize(std::shared_ptr<D3D12Driver> device, int width, 
     ShaderCompiler::CompileShader("Shaders/SSAOBlur.hlsl", ShaderType::Compute, SSAOBlurShader);
     m_SSAOBlurPipeline = device->CreateComputePipeline(SSAOBlurShader);
 
-    m_sceneConstantBuffer = device->CreateBuffer(512, 0, BufferType::Constant, false);
-    device->CreateConstantBuffer(m_sceneConstantBuffer);
-
-    m_ssaoParamsBuffer = device->CreateBuffer(256, 0, BufferType::Constant, false);
-    device->CreateConstantBuffer(m_ssaoParamsBuffer);
-
     std::vector<DirectX::XMFLOAT4> kernel(KernelSize);
     for (int i = 0; i < KernelSize; i++)
     {
@@ -94,42 +88,7 @@ void SSAORenderPass::OnResize(std::shared_ptr<D3D12Driver> device, int width, in
 
 void SSAORenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPassData& globalPassData, const Camera& camera, const std::vector<RenderMeshData>& renderMeshesData, RenderTargetInfo renderTarget)
 {
-    auto view = camera.GetViewMatrix();
-    auto proj = camera.GetProjMatrix();
-    auto invViewProj = camera.GetInvViewProjMatrix();
-
-    SceneConstantBuffer cbuf;
-    cbuf.Time = globalPassData.ElapsedTime;
-    cbuf.CameraPosition = camera.GetPosition();
-    cbuf.Mode = globalPassData.ViewMode;
-    cbuf.DirLightDirection = globalPassData.DirectionalInfo.Direction;
-    cbuf.DirLightIntensity = globalPassData.DirectionalInfo.Intensity;
-    cbuf.ScreenDimensions[0] = globalPassData.ViewportSizeX;
-    cbuf.ScreenDimensions[1] = globalPassData.ViewportSizeY;
-    DirectX::XMStoreFloat4x4(&cbuf.View, view);
-    DirectX::XMStoreFloat4x4(&cbuf.Proj, proj);
-    DirectX::XMStoreFloat4x4(&cbuf.InvViewProj, invViewProj);
-    cbuf.ShadowTransform = globalPassData.ShadowMap.ShadowTransform;
-    cbuf.ShadowEnabled = globalPassData.EnableShadows;
-    cbuf.AOEnabled = globalPassData.EnableSSAO;
-
-    void* data;
-    m_sceneConstantBuffer->Map(0, 0, &data);
-    if (data)
-    {
-        memcpy(data, &cbuf, sizeof(SceneConstantBuffer));
-        m_sceneConstantBuffer->Unmap(0, 0);
-    }
-
-    SSAOConstantBuffer ssaoCbuf = globalPassData.SSAOParams;
-
-    void* ssaoData;
-    m_ssaoParamsBuffer->Map(0, 0, &ssaoData);
-    if (ssaoData)
-    {
-        memcpy(ssaoData, &ssaoCbuf, sizeof(SSAOConstantBuffer));
-        m_ssaoParamsBuffer->Unmap(0, 0);
-    }
+    auto ssaoParamsAddress = device->UploadFrameData(globalPassData.SSAOParams);
 
     auto commandList = device->GetCurrentCommandList();
 
@@ -138,9 +97,9 @@ void SSAORenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPassD
     commandList->BindComputeUnorderedAccessView(m_SSAOTexture, 0);
     commandList->BindComputeShaderResource(globalPassData.GBuffer.DepthBuffer, 1);
     commandList->BindComputeSampler(m_sampler, 2);
-    commandList->BindComputeConstantBuffer(m_sceneConstantBuffer, 3);
+    commandList->BindComputeConstantBuffer(globalPassData.SceneConstantBufferAddress, 3);
     commandList->BindComputeShaderResource(globalPassData.GBuffer.NormalRenderTarget, 4);
-    commandList->BindComputeConstantBuffer(m_ssaoParamsBuffer, 5);
+    commandList->BindComputeConstantBuffer(ssaoParamsAddress, 5);
     commandList->SetComputeShaderResource(m_kernelBuffer, 6);
     commandList->BindComputeShaderResource(m_noiseTexture, 7);
     commandList->BindComputeSampler(m_noiseSampler, 8);

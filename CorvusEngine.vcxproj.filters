@@ -165,6 +165,9 @@
     <ClCompile Include="RHI\TextureCube.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="RHI\UploadAllocator.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Core\Core.h">
@@ -602,6 +605,9 @@
     <ClInclude Include="RHI\TextureCube.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="RHI\UploadAllocator.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="Shaders\BRDFComputeShader.hlsl" />
@@ -621,6 +627,8 @@
     <None Include="Shaders\SkyBoxVertex.hlsl" />
     <None Include="Shaders\SSAO.hlsl" />
     <None Include="Shaders\SSAOBlur.hlsl" />
+    <None Include="Shaders\TerrainPixel.hlsl" />
+    <None Include="Shaders\TerrainVertex.hlsl" />
     <None Include="Shaders\Tonemapping.hlsl" />
     <None Include="Shaders\TransparentPixel.hlsl" />
     <None Include="Shaders\WaterDomainShader.hlsl" />

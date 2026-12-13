@@ -20,14 +20,8 @@ void SkyBoxRenderPass::Initialize(std::shared_ptr<D3D12Driver> device, int width
 
     m_skyboxPipeline = device->CreateGraphicsPipeline(skyboxSpecs);
 
-    m_constantBuffer = device->CreateBuffer(256, 0, BufferType::Constant, false);
-    device->CreateConstantBuffer(m_constantBuffer);
-
     for(int i = 0; i < 5; i++)
-    {
         m_prefilterConstantBuffers[i] = device->CreateBuffer(256, 0, BufferType::Constant, false);
-        device->CreateConstantBuffer(m_prefilterConstantBuffers[i]);
-    }
     
     m_sphereMesh = std::make_shared<RenderItem>();
     m_sphereMesh->ImportMesh(device, "Assets/sphere.gltf");
@@ -110,14 +104,7 @@ void SkyBoxRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPas
     SkyBoxConstantBuffer constantBuffer;
     constantBuffer.CameraPosition = camera.GetPosition();
     DirectX::XMStoreFloat4x4(&constantBuffer.ViewProj, viewProj);
-
-    void* data;
-    m_constantBuffer->Map(0, 0, &data);
-    if (data)
-    {
-        memcpy(data, &constantBuffer, sizeof(SkyBoxConstantBuffer));
-        m_constantBuffer->Unmap(0, 0);
-    }
+    auto constantBufferAddress = device->UploadFrameData(constantBuffer);
 
     auto commandList = device->GetCurrentCommandList();
 
@@ -129,7 +116,7 @@ void SkyBoxRenderPass::Pass(std::shared_ptr<D3D12Driver> device, const GlobalPas
 
     commandList->SetTopology(Topology::TriangleList);
     commandList->BindGraphicsPipeline(m_skyboxPipeline);
-    commandList->BindGraphicsConstantBuffer(m_constantBuffer, 0);
+    commandList->BindGraphicsConstantBuffer(constantBufferAddress, 0);
     commandList->BindGraphicsSampler(m_textureSampler, 2);
     commandList->BindGraphicsShaderResource(m_enviroMaps.SkyBox, 1);
 

@@ -160,12 +160,6 @@ CorvusEditor::CorvusEditor()
         }
     }
 
-    for(auto pair : m_meshesInstancesCount)
-    {
-        auto instancesBuffer = m_device->CreateBuffer(sizeof(InstanceData) * pair.second, sizeof(InstanceData), BufferType::Structured, false);
-        m_meshesInstancesBuffers.emplace(pair.first, instancesBuffer);
-    }
-
     m_startTime = clock();
 
     m_window->Maximize();
@@ -250,7 +244,6 @@ void CorvusEditor::Run()
                         rmd.InstancesTransforms.emplace_back(tfComp->m_transform);
                         rmd.Material = renderItem->GetMaterial();
                         rmd.Primitives = renderItem->GetPrimitives();
-                        rmd.InstancesDataBuffer = m_meshesInstancesBuffers.find(renderItem->GetMeshIdentifier())->second;
                         renderMeshesData.emplace(renderItem->GetMeshIdentifier(), rmd);
                     }
                 }
@@ -264,8 +257,28 @@ void CorvusEditor::Run()
         }
 
         std::vector<RenderMeshData> RMDs;
-        for(auto idRdm : renderMeshesData)
-            RMDs.emplace_back(idRdm.second);
+        RMDs.reserve(renderMeshesData.size());
+        for(auto& [id, rmd] : renderMeshesData)
+        {
+            const uint64_t instancesCount = rmd.InstancesTransforms.size();
+            UploadAllocation allocation = m_device->AllocateUpload(sizeof(InstanceData) * instancesCount);
+            if(!allocation.CPU)
+                continue;
+
+            InstanceData* instancesData = static_cast<InstanceData*>(allocation.CPU);
+            for(uint64_t i = 0; i < instancesCount; i++)
+            {
+                InstanceData instanceData = {};
+                instanceData.WorldMat = rmd.InstancesTransforms[i];
+                instanceData.HasAlbedo = rmd.Material.HasAlbedo;
+                instanceData.HasNormalMap = rmd.Material.HasNormal;
+                instanceData.HasMetallicRoughness = rmd.Material.HasMetallicRoughness;
+                instancesData[i] = instanceData;
+            }
+
+            rmd.InstancesDataAddress = allocation.GPU;
+            RMDs.emplace_back(std::move(rmd));
+        }
         
         // --------------------------------------------------------- Global Pass Datas -----------------------------------------------------------------
         std::vector<PointLight> pl = {};
@@ -304,6 +317,22 @@ void CorvusEditor::Run()
             m_shadowRenderPass->Pass(m_device, passData, m_camera, RMDs, rtInfo);
             passData.ShadowMap = m_shadowRenderPass->GetShadowMap();
         }
+
+        SceneConstantBuffer sceneCbuf = {};
+        sceneCbuf.Time = passData.ElapsedTime;
+        sceneCbuf.CameraPosition = m_camera.GetPosition();
+        sceneCbuf.Mode = passData.ViewMode;
+        sceneCbuf.DirLightDirection = passData.DirectionalInfo.Direction;
+        sceneCbuf.DirLightIntensity = passData.DirectionalInfo.Intensity;
+        sceneCbuf.ScreenDimensions[0] = passData.ViewportSizeX;
+        sceneCbuf.ScreenDimensions[1] = passData.ViewportSizeY;
+        DirectX::XMStoreFloat4x4(&sceneCbuf.View, m_camera.GetViewMatrix());
+        DirectX::XMStoreFloat4x4(&sceneCbuf.Proj, m_camera.GetProjMatrix());
+        DirectX::XMStoreFloat4x4(&sceneCbuf.InvViewProj, m_camera.GetInvViewProjMatrix());
+        sceneCbuf.ShadowTransform = passData.ShadowMap.ShadowTransform;
+        sceneCbuf.ShadowEnabled = passData.EnableShadows;
+        sceneCbuf.AOEnabled = passData.EnableSSAO;
+        passData.SceneConstantBufferAddress = m_device->UploadFrameData(sceneCbuf);
 
         m_GBufferRenderPass->Pass(m_device, passData, m_camera, RMDs, rtInfo);
         passData.GBuffer = m_GBufferRenderPass->GetGBuffer();
@@ -391,17 +420,6 @@ std::shared_ptr<GameObject> CorvusEditor::AddModelToScene(std::string name, cons
     if(m_device->HasPendingUploads())
         m_device->FlushUploads();
 
-    auto idRmd = m_meshesInstancesCount.find(modelPath);
-    if(idRmd != m_meshesInstancesCount.end())
-    {
-        int& count = idRmd->second;
-        count++;
-    }
-    else
-    {
-        m_meshesInstancesCount.emplace(modelPath, 1);
-    }
-
     auto go = m_scene->CreateGameObject(name, position, rotation, scale);
     auto meshComp = go->AddComponent<MeshComponent>();
     meshComp->SetRenderItem(model);
@@ -420,17 +438,6 @@ std::shared_ptr<GameObject> CorvusEditor::AddWaterToScene(DirectX::XMFLOAT3 posi
     quad->GetMaterial().CastShadows = false;
     quad->GetMaterial().IsWater = true;
     
-    auto idRmd = m_meshesInstancesCount.find(quadIdentifier);
-    if(idRmd != m_meshesInstancesCount.end())
-    {
-        int& count = idRmd->second;
-        count++;
-    }
-    else
-    {
-        m_meshesInstancesCount.emplace(quadIdentifier, 1);
-    }
-
     auto go = m_scene->CreateGameObject("Quad", position, rotation, scale);
     auto meshComp = go->AddComponent<MeshComponent>();
     meshComp->SetRenderItem(quad);
@@ -451,17 +458,6 @@ std::shared_ptr<GameObject> CorvusEditor::AddTerrainToScene(DirectX::XMFLOAT3 po
     terrain->CreateGridMesh(m_device, dimensions, subdivision);
 
     terrain->GetMaterial().IsTerrain = true;
-
-    auto idRmd = m_meshesInstancesCount.find(terrainIdentifier);
-    if (idRmd != m_meshesInstancesCount.end())
-    {
-        int& count = idRmd->second;
-        count++;
-    }
-    else
-    {
-        m_meshesInstancesCount.emplace(terrainIdentifier, 1);
-    }
 
     auto go = m_scene->CreateGameObject("Terrain", position, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f});
     auto meshComp = go->AddComponent<MeshComponent>();
@@ -559,6 +555,8 @@ void CorvusEditor::RenderUI(float width, float height)
 
         ImGui::Begin("FrameRate");
         ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / ImGui::GetIO().Framerate, ImGui::GetIO().Framerate);
+        const VRAMStats vram = m_device->GetVRAMStats();
+        ImGui::Text("VRAM %.1f / %.1f MB", vram.Used / (1024.0 * 1024.0), vram.Total / (1024.0 * 1024.0));
         ImGui::Checkbox("VSync", &m_vsync);
         ImGui::End();
 

@@ -12,7 +12,6 @@ public:
 
 private:
     std::shared_ptr<GraphicsPipeline> m_shadowPipeline;
-    std::shared_ptr<Buffer> m_constantBuffer;
     ShadowMap m_shadowMap;
 
     int m_shadowMapWidth = 0;

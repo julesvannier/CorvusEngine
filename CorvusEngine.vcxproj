@@ -358,6 +358,7 @@
     <ClCompile Include="RHI\SwapChain.cpp" />
     <ClCompile Include="RHI\Texture.cpp" />
     <ClCompile Include="RHI\TextureCube.cpp" />
+    <ClCompile Include="RHI\UploadAllocator.cpp" />
     <AdditionalFiles Include="Shaders\SimplePixel.hlsl" />
     <AdditionalFiles Include="Shaders\SimpleVertex.hlsl" />
     <AdditionalFiles Include="Shaders\DeferredGBufferPixel.hlsl" />
@@ -375,6 +376,8 @@
     <AdditionalFiles Include="Shaders\ShadowMapPixel.hlsl" />
     <AdditionalFiles Include="Shaders\SSAO.hlsl" />
     <AdditionalFiles Include="Shaders\SSAOBlur.hlsl" />
+    <AdditionalFiles Include="Shaders\TerrainPixel.hlsl" />
+    <AdditionalFiles Include="Shaders\TerrainVertex.hlsl" />
     <AdditionalFiles Include="Shaders\Tonemapping.hlsl" />
     <AdditionalFiles Include="Shaders\TransparentPixel.hlsl" />
     <AdditionalFiles Include="Shaders\WaterDomainShader.hlsl" />
@@ -528,6 +531,7 @@
     <ClInclude Include="RHI\SwapChain.h" />
     <ClInclude Include="RHI\Texture.h" />
     <ClInclude Include="RHI\TextureCube.h" />
+    <ClInclude Include="RHI\UploadAllocator.h" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="External\assimp\.editorconfig" />
@@ -587,6 +591,12 @@
       <FileType>Document</FileType>
     </None>
     <None Include="Shaders\SSAOBlur.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="Shaders\TerrainPixel.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="Shaders\TerrainVertex.hlsl">
       <FileType>Document</FileType>
     </None>
     <None Include="Shaders\Tonemapping.hlsl">

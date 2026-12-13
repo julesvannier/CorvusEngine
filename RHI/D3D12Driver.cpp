@@ -16,6 +16,8 @@ D3D12Driver::D3D12Driver(HWND hwnd) : m_frameIndex(0)
     m_heaps.DsvHeap = std::make_shared<DescriptorHeap>(m_device, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1024);
     m_heaps.SamplerHeap = std::make_shared<DescriptorHeap>(m_device, D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER, 512);
     m_allocator = std::make_shared<Allocator>(m_device);
+    m_uploadAllocator = std::make_shared<UploadAllocator>(m_allocator, 8 * 1024 * 1024, FRAMES_IN_FLIGHT);
+    m_uploadAllocator->BeginFrame(m_frameIndex);
     m_swapChain = std::make_shared<SwapChain>(m_device, m_directCommandQueue, m_heaps.RtvHeap, hwnd);
 
     m_linearWrapSampler = CreateSampler(D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_FILTER_MIN_MAG_MIP_LINEAR);
@@ -126,6 +128,7 @@ void D3D12Driver::Resize(uint32_t width, uint32_t height)
         m_swapChain->Resize(width, height);
         m_frameIndex = m_swapChain->AcquireImage();
         m_frameValues[m_frameIndex] = fenceValue;
+        m_uploadAllocator->BeginFrame(m_frameIndex);
     }
 }
 
@@ -141,6 +144,20 @@ void D3D12Driver::EndFrame()
     }
 
     m_frameValues[m_frameIndex] = currentFenceValue + 1;
+
+    m_uploadAllocator->BeginFrame(m_frameIndex);
+
+    m_allocator->GetAllocator()->SetCurrentFrameIndex((UINT)m_frameIndex);
+}
+
+D3D12_GPU_VIRTUAL_ADDRESS D3D12Driver::UploadFrameData(const void* data, uint64_t size)
+{
+    UploadAllocation allocation = m_uploadAllocator->Allocate(size);
+    if(!allocation.CPU)
+        return 0;
+
+    memcpy(allocation.CPU, data, size);
+    return allocation.GPU;
 }
 
 void D3D12Driver::WaitForGPU()

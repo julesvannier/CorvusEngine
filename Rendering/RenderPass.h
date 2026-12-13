@@ -48,6 +48,7 @@ struct GlobalPassData
     bool EnableSSAO;
     SSAOConstantBuffer SSAOParams;
     std::shared_ptr<Texture> AO;
+    D3D12_GPU_VIRTUAL_ADDRESS SceneConstantBufferAddress = 0;
 };
 
 struct RenderMeshData
@@ -56,7 +57,7 @@ struct RenderMeshData
     std::vector<Primitive> Primitives;
     std::vector<DirectX::XMFLOAT4X4> InstancesTransforms;
     Material Material;
-    std::shared_ptr<Buffer> InstancesDataBuffer;
+    D3D12_GPU_VIRTUAL_ADDRESS InstancesDataAddress = 0;
 };
 
 struct RenderTargetInfo

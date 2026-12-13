@@ -12,7 +12,7 @@ public:
 
 private:
     std::shared_ptr<GraphicsPipeline> m_deferredGeometryPipeline;
-    std::shared_ptr<Buffer> m_sceneConstantBuffer;
+    std::shared_ptr<GraphicsPipeline> m_terrainPipeline;
     std::shared_ptr<Sampler> m_textureSampler;
 
     GBuffer m_GBuffer;
