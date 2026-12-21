@@ -26,6 +26,7 @@ public:
 
     std::shared_ptr<GameObject> AddModelToScene(std::string name, const std::string& modelPath, const std::string& albedoPath, const std::string& normalPath, const std::string& mrPath,
         DirectX::XMFLOAT3 position, DirectX::XMFLOAT3 rotation = { 0.0f, 0.0f, 0.0f }, DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f }, bool transparent = false);
+    void AddSceneToScene(std::string name, const std::string& scenePath, DirectX::XMFLOAT3 position, DirectX::XMFLOAT3 rotation = { 0.0f, 0.0f, 0.0f }, DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f });
     std::shared_ptr<GameObject> AddWaterToScene(DirectX::XMFLOAT3 position, DirectX::XMFLOAT3 rotation = { 0.0f, 0.0f, 0.0f }, DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f });
     void RemoveModelFromScene(std::shared_ptr<GameObject> goToRemove);
     std::shared_ptr<GameObject> AddTerrainToScene(DirectX::XMFLOAT3 position, DirectX::XMFLOAT2 dimensions = {100.0f, 100.0f}, int subdivision = 10);

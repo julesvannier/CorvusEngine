@@ -80,9 +80,18 @@ CorvusEditor::CorvusEditor()
 
     // ----------------------------------------------- ASSETS DEMO ------------------------------------------------
 
-    constexpr bool assetsDemo = true;
+    constexpr bool sponzaDemo = true;
+    constexpr bool assetsDemo = !sponzaDemo;
     constexpr bool waterDemo = false;
     constexpr bool terrainDemo = true;
+    if (sponzaDemo)
+    {
+        AddSceneToScene("Sponza", "Assets/Sponza/Sponza.gltf", { 0.0f, -1.7f, 0.0f }, { 0.0f, 90.0f, 0.0f }, { 0.008f, 0.008f, 0.008f });
+        m_dirLightDirection[0] = 0.0f;
+        m_dirLightDirection[1] = -1.0f;
+        m_dirLightDirection[2] = 0.01f;
+    }
+
     if(assetsDemo)
     {
         AddModelToScene("SciFiHelmet", "Assets/SciFiHelmet.gltf", "Assets/SciFiHelmet_BaseColor.png",
@@ -130,7 +139,7 @@ CorvusEditor::CorvusEditor()
     // ----------------------------------------------- POINT LIGHTS DEMO ------------------------------------------------
 
     constexpr bool pointLightsDemo = false;
-    if(pointLightsDemo && !waterDemo)
+    if(pointLightsDemo && !waterDemo && !sponzaDemo)
     {
         m_dirLightIntensity = 0.1f;
         m_enableSkyBox = false;
@@ -428,6 +437,50 @@ std::shared_ptr<GameObject> CorvusEditor::AddModelToScene(std::string name, cons
     meshComp->SetRenderItem(model);
     
     return go;
+}
+
+void CorvusEditor::AddSceneToScene(std::string name, const std::string& scenePath, DirectX::XMFLOAT3 position, DirectX::XMFLOAT3 rotation, DirectX::XMFLOAT3 scale)
+{
+    Assimp::Importer importer;
+    const aiScene* scene = importer.ReadFile(scenePath, aiProcess_FlipWindingOrder | aiProcess_CalcTangentSpace);
+    if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
+    {
+        LOG(Error, "CorvusEditor : Failed assimp import " + scenePath);
+        return;
+    }
+
+    const std::string directory = scenePath.substr(0, scenePath.find_last_of('/') + 1);
+    auto TexturePath = [&](const aiMaterial* mat, aiTextureType type) -> std::string
+    {
+        aiString path;
+        if (mat->GetTexture(type, 0, &path) != AI_SUCCESS)
+            return "";
+        return directory + path.C_Str();
+    };
+
+    for (unsigned int i = 0; i < scene->mNumMaterials; i++)
+    {
+        auto item = std::make_shared<RenderItem>();
+        item->ImportMesh(m_device, scene, (int)i, scenePath + "#" + std::to_string(i));
+        if (item->GetPrimitives().empty())
+            continue;
+
+        const aiMaterial* mat = scene->mMaterials[i];
+        Material& material = item->GetMaterial();
+        Image albedoImg, normalImg, mrImg;
+        material.Albedo = m_resourceManager->LoadTexture(TexturePath(mat, aiTextureType_DIFFUSE), albedoImg, TextureFormat::RGBA8SRGB);
+        material.Normal = m_resourceManager->LoadTexture(TexturePath(mat, aiTextureType_NORMALS), normalImg);
+        material.MetallicRoughness = m_resourceManager->LoadTexture(TexturePath(mat, aiTextureType_UNKNOWN), mrImg);
+        material.HasAlbedo = material.Albedo != nullptr;
+        material.HasNormal = material.Normal != nullptr;
+        material.HasMetallicRoughness = material.MetallicRoughness != nullptr;
+
+        if (m_device->HasPendingUploads())
+            m_device->FlushUploads();
+
+        auto go = m_scene->CreateGameObject(name, position, rotation, scale);
+        go->AddComponent<MeshComponent>()->SetRenderItem(item);
+    }
 }
 
 std::shared_ptr<GameObject> CorvusEditor::AddWaterToScene(DirectX::XMFLOAT3 position, DirectX::XMFLOAT3 rotation, DirectX::XMFLOAT3 scale)

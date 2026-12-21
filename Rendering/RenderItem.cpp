@@ -70,16 +70,24 @@ void RenderItem::ProcessPrimitive(std::shared_ptr<D3D12Driver> device, aiMesh* m
     m_primitives.push_back(out);
 }
 
-void RenderItem::ProcessNode(std::shared_ptr<D3D12Driver> device, aiNode* node, const aiScene* scene)
+void RenderItem::ImportMesh(std::shared_ptr<D3D12Driver> device, const aiScene* scene, int materialIndex, const std::string& identifier)
+{
+    ProcessNode(device, scene->mRootNode, scene, materialIndex);
+    m_path = identifier;
+}
+
+void RenderItem::ProcessNode(std::shared_ptr<D3D12Driver> device, aiNode* node, const aiScene* scene, int materialIndex)
 {
     for (int i = 0; i < node->mNumMeshes; i++)
     {
         aiMesh *mesh = scene->mMeshes[node->mMeshes[i]]; // TODO compute transform
+        if (materialIndex >= 0 && mesh->mMaterialIndex != (unsigned int)materialIndex)
+            continue;
         ProcessPrimitive(device, mesh, scene);
     }
 
     for (int i = 0; i < node->mNumChildren; i++)
-        ProcessNode(device, node->mChildren[i], scene);
+        ProcessNode(device, node->mChildren[i], scene, materialIndex);
 }
 
 void RenderItem::CreateQuadMesh(std::shared_ptr<D3D12Driver> device)

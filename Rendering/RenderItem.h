@@ -52,6 +52,7 @@ public:
     ~RenderItem();
     
     void ImportMesh(std::shared_ptr<D3D12Driver> device, std::string filePath);
+    void ImportMesh(std::shared_ptr<D3D12Driver> device, const aiScene* scene, int materialIndex, const std::string& identifier);
     void CreateQuadMesh(std::shared_ptr<D3D12Driver> device);
     void CreateGridMesh(std::shared_ptr<D3D12Driver> device, DirectX::XMFLOAT2 dimensions, int subdivision);
     void SetPath(const std::string& filePath) { m_path = filePath; }
@@ -63,7 +64,7 @@ public:
     
 private:
     void ProcessPrimitive(std::shared_ptr<D3D12Driver> device, aiMesh *mesh, const aiScene *scene);
-    void ProcessNode(std::shared_ptr<D3D12Driver> device, aiNode *node, const aiScene *scene);
+    void ProcessNode(std::shared_ptr<D3D12Driver> device, aiNode *node, const aiScene *scene, int materialIndex = -1);
 
     std::string m_path;
     std::vector<Primitive> m_primitives;

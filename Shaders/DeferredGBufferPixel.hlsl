@@ -32,7 +32,10 @@ PixelOut Main(PixelIn Input)
     float3 normal = Input.normal;
 
     if(Input.HasAlbedo)
+    {
         albedo = Albedo.Sample(Sampler, Input.uv);
+        clip(albedo.a - 0.5);
+    }
 
     if(Input.HasNormalMap)
     {
